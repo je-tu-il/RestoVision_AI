@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <title>RestoVision AI — Surveillance Tables & Staffing Brasserie</title>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-primary: #0a0f1d;
+            --bg-card: #131b2e;
+            --border: #232f48;
+            --accent: #0284c7;
+            --text-main: #f8fafc;
+            --text-muted: #94a3b8;
+            --status-free: #10b981;
+            --status-occ: #3b82f6;
+            --status-clear: #ef4444;
+        }
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body { font-family: 'Plus Jakarta Sans', sans-serif; background: var(--bg-primary); color: var(--text-main); padding: 24px; }
+        header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 24px; border-bottom: 1px solid var(--border); padding-bottom: 16px; }
+        h1 { font-size: 20px; font-weight: 800; }
+        .grid-split { display: grid; grid-template-columns: 1.2fr 0.8fr; gap: 24px; }
+        .panel { background: var(--bg-card); border: 1px solid var(--border); border-radius: 14px; padding: 20px; }
+        .table-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; margin-top: 14px; }
+        .table-card { background: #0c1322; border: 2px solid var(--border); border-radius: 12px; padding: 14px; text-align: center; cursor: pointer; transition: 0.2s; }
+        .table-card.free { border-color: var(--status-free); }
+        .table-card.occupied { border-color: var(--status-occ); }
+        .table-card.clear { border-color: var(--status-clear); background: rgba(239, 68, 68, 0.1); animation: pulse 1.5s infinite; }
+        @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.75; } }
+        .btn-clear { background: var(--status-free); color: black; border: none; padding: 6px 12px; border-radius: 6px; font-weight: 700; margin-top: 8px; cursor: pointer; }
+        .kpi-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-bottom: 16px; }
+        .kpi { background: #0c1322; padding: 12px; border-radius: 8px; border: 1px solid var(--border); }
+        .kpi-val { font-size: 22px; font-weight: 800; font-family: 'JetBrains Mono', monospace; }
+        .bar-chart { display: flex; align-items: flex-end; gap: 8px; height: 160px; margin-top: 14px; padding-top: 10px; border-bottom: 1px solid var(--border); }
+        .bar-col { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 4px; }
+        .bar-fill { width: 100%; background: var(--accent); border-radius: 4px 4px 0 0; min-height: 4px; }
+        .bar-lbl { font-size: 11px; color: var(--text-muted); }
+    </style>
+</head>
+<body>
+    <header>
+        <div>
+            <h1>RestoVision AI</h1>
+            <p style="font-size: 13px; color: var(--text-muted);">Surveillance de Salle par Vision IA & Dimensionnement Prédictif des Serveurs</p>
+        </div>
+        <div style="font-size: 12px; font-family: 'JetBrains Mono', monospace; background: #1a253c; padding: 6px 12px; border-radius: 8px;">
+            Flux Caméra Salle : LIVE
+        </div>
+    </header>
+
+    <div class="kpi-row">
+        <div class="kpi">
+            <div style="font-size: 12px; color: var(--text-muted);">Tables à débarrasser</div>
+            <div class="kpi-val" style="color: var(--status-clear);" id="kpiToClear">0</div>
+        </div>
+        <div class="kpi">
+            <div style="font-size: 12px; color: var(--text-muted);">Tables Libres</div>
+            <div class="kpi-val" style="color: var(--status-free);" id="kpiFree">0</div>
+        </div>
+        <div class="kpi">
+            <div style="font-size: 12px; color: var(--text-muted);">Serveurs Recommandés (Créneau)</div>
+            <div class="kpi-val" style="color: #38bdf8;" id="kpiStaff">4</div>
+        </div>
+    </div>
+
+    <div class="grid-split">
+        <div class="panel">
+            <h2 style="font-size: 16px; margin-bottom: 4px;">État des Tables en Direct</h2>
+            <div class="table-grid" id="tablesGrid"></div>
+        </div>
+        <div class="panel">
+            <h2 style="font-size: 16px; margin-bottom: 4px;">Prévisionnel Personnel & Affluence</h2>
+            <p style="font-size: 12px; color: var(--text-muted);">Nombre de couverts prévus et serveurs requis par tranche horaire.</p>
+            <div class="bar-chart" id="chartContainer"></div>
+        </div>
+    </div>
+
+    <script>
+        async function loadData() {
+            const res = await fetch('/api/staff_stats');
+            const data = await res.json();
+            document.getElementById('kpiToClear').innerText = data.tables_to_clear_count;
+            document.getElementById('kpiFree').innerText = data.free_tables;
+
+            const tRes = await fetch('/api/tables');
+            const tData = await tRes.json();
+            renderTables(tData.tables);
+            renderChart(data.forecast);
+        }
+
+        function renderTables(tables) {
+            const grid = document.getElementById('tablesGrid');
+            grid.innerHTML = '';
+            tables.forEach(t => {
+                const card = document.createElement('div');
+                const cls = t.status === 'Libre' ? 'free' : (t.status === 'Occupée' ? 'occupied' : 'clear');
+                card.className = 'table-card ' + cls;
+                card.innerHTML = `
+                    <div style="font-size: 14px; font-weight: 700;">${t.name}</div>
+                    <div style="font-size: 11px; color: #94a3b8; margin: 4px 0;">${t.seats} places • ${t.time_in_state_min} min</div>
+                    <div style="font-size: 12px; font-weight: 700;">${t.status}</div>
+                    ${t.status === 'À débarrasser' ? `<button class="btn-clear" onclick="clearTable(${t.id})">Débarrassée ✓</button>` : ''}
+                `;
+                grid.appendChild(card);
+            });
+        }
+
+        function renderChart(forecast) {
+            const c = document.getElementById('chartContainer');
+            c.innerHTML = '';
+            const maxC = Math.max(...forecast.map(f => f.expected_covers));
+            forecast.forEach(f => {
+                const h = (f.expected_covers / maxC) * 120;
+                const col = document.createElement('div');
+                col.className = 'bar-col';
+                col.innerHTML = `
+                    <div style="font-size: 10px; font-weight: 700; color: #38bdf8;">${f.recommended_servers} serv.</div>
+                    <div class="bar-fill" style="height: ${h}px;"></div>
+                    <div class="bar-lbl">${f.hour}</div>
+                `;
+                c.appendChild(col);
+            });
+        }
+
+        async function clearTable(id) {
+            await fetch('/api/clear_table', {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify({table_id: id})
+            });
+            loadData();
+        }
+
+        window.onload = loadData;
+        setInterval(loadData, 5000);
+    </script>
+</body>
+</html>
