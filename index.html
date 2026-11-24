@@ -2,6 +2,7 @@
 <html lang="fr">
 <head>
     <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>RestoVision AI — Surveillance Tables & Staffing Brasserie</title>
     <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
     <style>
@@ -36,7 +37,20 @@
         .bar-col { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 4px; }
         .bar-fill { width: 100%; background: var(--accent); border-radius: 4px 4px 0 0; min-height: 4px; }
         .bar-lbl { font-size: 11px; color: var(--text-muted); }
-    </style>
+    
+body { max-width: 78rem; margin-inline: auto; padding: clamp(.875rem, 3vw, 2rem); }
+header h1 { font-size: clamp(1.6rem, 5vw, 2.7rem); letter-spacing: -.04em; }
+.grid-split { gap: 1rem; }
+.panel { min-width: 0; }
+.kpi-row { flex-wrap: wrap; }
+.kpi-val { font-variant-numeric: tabular-nums; }
+.btn-clear { min-height: 44px; }
+:where(button, a, input):focus-visible { outline: 2px solid #a4e0bb; outline-offset: 3px; }
+@media (max-width: 750px) {
+  .grid-split { grid-template-columns: minmax(0, 1fr); }
+  .table-grid { grid-template-columns: repeat(auto-fit, minmax(min(100%, 7rem), 1fr)); }
+}
+</style>
 </head>
 <body>
     <header>
